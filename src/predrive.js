@@ -1,0 +1,19 @@
+// Interactive pre-drive safety check (arm signals + locating controls)
+const S = (p, v = '0 0 64 64') => `<svg viewBox="${v}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const ARM = { left: '<path d="M40 14h16v40H40z"/><path d="M40 30H8"/><path d="M14 25l-6 5 6 5"/>', right: '<path d="M40 14h16v40H40z"/><path d="M40 34H22V8"/><path d="M17 13l5-5 5 5"/>', stop: '<path d="M40 10h16v40H40z"/><path d="M40 30H22v26"/><path d="M17 51l5 5 5-5"/>' };
+export const CTRL = {
+  wipers: ['Windshield wipers', '<path d="M6 24q26-18 52 0l-9 24H15z"/><path d="M32 46L18 22"/><circle cx="32" cy="46" r="2.5"/>'], defrost: ['Front defroster', '<path d="M6 22q26-16 52 0l-8 26H14z"/><path d="M22 54c-5-6 5-10 0-16s4-9 1-13M33 54c-5-6 5-10 0-16s4-9 1-13M44 54c-5-6 5-10 0-16s4-9 1-13"/>'],
+  hazard: ['Emergency flasher', '<path d="M32 8l26 46H6z"/><path d="M32 24l12 21H20z"/>'], lights: ['Headlights', '<path d="M34 14c18 0 24 8 24 18s-6 18-24 18c-5-10-5-26 0-36z"/><path d="M26 16L6 12M24 26H5M24 38H5M26 48L6 52"/>'],
+  brake: ['Parking brake', '<circle cx="32" cy="32" r="17"/><path d="M10 14q-9 18 0 36M54 14q9 18 0 36"/><path d="M28 41V23h6a5.5 5.5 0 010 11h-6"/>'], horn: ['Horn', '<path d="M8 28h10l22-14v36L18 36H8z"/><path d="M48 24q6 8 0 16M54 18q10 14 0 28"/>'], rear: ['Rear defogger', '<path d="M10 14h44v36H10z"/><path d="M22 56c-5-6 5-10 0-16s4-9 1-13M33 56c-5-6 5-10 0-16s4-9 1-13M44 56c-5-6 5-10 0-16s4-9 1-13"/>'], fan: ['Cabin fan', '<circle cx="32" cy="32" r="4"/><path d="M32 28c-9-18 11-20 8-4M36 32c18-9 20 11 4 8M32 36c9 18-11 20-8 4M28 32c-18 9-20-11-4-8"/>'],
+};
+const ASK = { left: 'Show me the arm signal for a left turn.', right: 'Show me the arm signal for a right turn.', stop: 'Show me the arm signal for slowing or stopping.', wipers: 'Point to the windshield wiper control.', defrost: 'Point to the front defroster.', hazard: 'Point to the emergency flasher.', lights: 'Point to the headlight control.', brake: 'Show me how to set the parking brake.', horn: 'Honk the horn.' };
+export function runPredrive(root, say, done) {
+  const sh = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]); const list = [...sh(['left', 'right', 'stop']), ...sh(['wipers', 'defrost', 'hazard', 'lights', 'brake', 'horn']).slice(0, 5)]; let i = 0, miss = 0; const missed = [];
+  const order = sh(Object.keys(CTRL));
+  const draw = () => {
+    if (i >= list.length) return done({ miss, missed }); const k = list[i], arm = k in ARM; say(ASK[k]);
+    root.innerHTML = `<div class="pre"><p class="step">Pre-drive check <b>${i + 1}</b> of ${list.length}<span>${miss} missed, 3 allowed</span></p><h2>${ASK[k]}</h2><div class="${arm ? 'arms' : 'ctrls'}">${arm ? ['right', 'stop', 'left'].map(a => `<button data-k="${a}" aria-label="Arm ${a === 'left' ? 'straight out' : a === 'right' ? 'bent up' : 'bent down'}">${S(ARM[a])}</button>`).join('') : order.map(c => `<button data-k="${c}" aria-label="Symbol ${order.indexOf(c) + 1}">${S(CTRL[c][1])}</button>`).join('')}</div><p class="fb" aria-live="polite"></p><button class="quiet" data-skip>Skip the check</button></div>`;
+    root.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (root.dataset.lock) return; root.dataset.lock = 1; const ok = b.dataset.k === k; b.classList.add(ok ? 'ok' : 'no'); const right = root.querySelector(`[data-k="${k}"]`); if (!ok) { miss++; missed.push(k in CTRL ? CTRL[k][0] : `Arm signal: ${k}`); right.classList.add('ok'); } root.querySelector('.fb').textContent = ok ? 'Correct.' : 'Not that one. The right answer is outlined.'; setTimeout(() => { delete root.dataset.lock; i++; draw(); }, ok ? 650 : 1500); });
+    root.querySelector('[data-skip]').onclick = () => done({ miss: 0, missed: [], skipped: true });
+  }; draw();
+}
