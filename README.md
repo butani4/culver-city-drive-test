@@ -5,6 +5,8 @@ A 3D driving test simulator set on the streets around the Culver City DMV in Los
 **Unofficial.** Not affiliated with or endorsed by the California DMV. The DMV does not publish its test routes. Street layout, lane counts, signals and speed limits are approximations, so don't use this game for real navigation or as your only test preparation.
 
 ## Play
+Visit the Github link to play directly or download the file below to play it offline.
+LINK: butani4.github.io/culver-city-drive-test/
 
 Download [`docs/index.html`](docs/index.html) and open it in a desktop browser. It is one file and works offline. You need a keyboard or a gamepad.
 
